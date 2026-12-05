@@ -9,13 +9,14 @@ details{background:#fff;border:1px solid #e2dccc;border-radius:10px;margin-botto
 .tag{font-size:11px;font-weight:700;border-radius:4px;padding:2px 6px;margin-right:5px}.총무{background:#e6f4f1;color:#1f7a68}.반장{background:#f1e9fb;color:#6b3fa0}.공동{background:#fdf0e6;color:#a15c1e}.due{background:#fbeaea;color:#a12e2e}
 label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}input,select,textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border:1px solid #d8d0bd;border-radius:8px;background:#fff}
 .save{width:100%;margin-top:16px;padding:13px;border:0;border-radius:8px;background:#b8862f;color:#fff;font-weight:700}
+.ex{display:block;width:100%;text-align:left;margin-top:6px;padding:9px 10px;border:1px dashed #c9bfa8;border-radius:8px;background:#fff;color:#1c2b4a;font-size:13.5px}
 .del{float:right;border:0;background:none;color:#a12e2e}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd}nav button{flex:1;padding:18px;border:0;background:none;color:#888}nav .on{color:#1c2b4a;font-weight:700}[hidden]{display:none}
 </style></head><body><header><h1>수지주일반 Staff R&amp;R</h1><small>전도폭발훈련 총무 · 반장 업무</small><button id="inst" hidden style="display:block;margin:10px auto 0;padding:8px 16px;border:0;border-radius:20px;background:#b8862f;color:#fff;font-weight:700">📲 앱 설치</button></header><main>
 <section id="list"><div class="chips" id="chips"></div><input id="q" placeholder="업무 검색"><div id="out" style="margin-top:10px"></div></section>
-<section id="add" hidden><form id="f"><label>담당</label><select name="r"><option>총무</option><option>반장</option><option>공동</option></select>
-<label>시기</label><select name="s" id="sel"></select><label>업무명</label><input name="t" required><label>업무 내용</label><textarea name="d" rows="3" required></textarea>
-<label>참고사항</label><textarea name="m" rows="2"></textarea><label>기한 (예: D-7)</label><input name="due"><button class="save">업무 등록</button></form></section></main>
+<section id="add" hidden><label>문장으로 입력 (한 줄에 업무 하나)</label><textarea id="raw" rows="4" placeholder="예) 총무: 8주차 전까지 암기점검표 인쇄"></textarea><div class="sub" style="margin-top:8px">예시) 누르면 입력창에 들어갑니다. 작성 순서: 담당 + 시기 + 할 일</div><button type="button" class="ex">총무: 8주차 전까지 암기점검표 인쇄</button><button type="button" class="ex">반장: 매주 수요일 큐시트 확인</button><button type="button" class="ex">총무 개강 2주 전 강의실 신청</button><button type="button" class="ex">총무: 수료식 1주 전 선물 포장</button><button type="button" class="ex">총무·반장: 12월 품평회 장소 예약</button><button type="button" class="save" id="an">자동 분석</button><div id="pv"></div><button type="button" class="save" id="all" hidden>확인한 업무 모두 등록</button><h3>직접 입력</h3><form id="f"><label>담당</label><select name="r"><option>총무</option><option>반장</option><option>공동</option></select>
+<label>시기</label><select name="s" id="sel"></select><label>업무명</label><input name="t" required placeholder="예) 암기점검표 인쇄"><label>업무 내용</label><textarea name="d" rows="3" required placeholder="예) 훈련생·훈련자 인원수만큼 인쇄"></textarea>
+<label>참고사항</label><textarea name="m" rows="2" placeholder="예) 점검 유의사항 함께 준비"></textarea><label>기한</label><input name="due" placeholder="예) 8주차 전까지"><button class="save">업무 등록</button></form></section></main>
 <nav><button class="on" data-v="list">업무 보기</button><button data-v="add">＋ 신규 업무</button></nav>
 <script>
 const GAS_URL=''; // 배포한 웹 앱 URL(…/exec)을 따옴표 안에 붙여넣으세요
@@ -30,10 +31,44 @@ i.append(el('span','tag '+x.r,x.r));if(x.due)i.append(el('span','tag due',x.due)
 function show(v){['list','add'].forEach(i=>$(i).hidden=i!=v);document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.v==v?'on':'')}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));$('q').oninput=draw;
 const BASE=T.length;
+//PARSE-START
+function parse(line){const x=line.replace(/^\s*(?:[-•*·]|\d+[.)](?!\d))\s*/,'').trim();
+const a=/총무/.test(x),b=/반장/.test(x),r=/공동/.test(x)||(a&&b)?'공동':a?'총무':b?'반장':'';
+const due=(x.match(/D\s*-\s*\d+/i)||x.match(/(?:\d+주차|개강|수료식|종강)\s*(?:\d+주\s*)?(?:전까지|전|까지)/)||[''])[0];
+const w=x.match(/(\d+)\s*주\s*차/),n=w?+w[1]:0;let k='';
+if(n)k={2:'2주차',6:'6주차',8:'8주차',9:'9~11',10:'9~11',11:'9~11',12:'12주차',13:'13주차',14:'14주차'}[n]||'학기중';
+else if(/개강\s*2주\s*전|D\s*-\s*14/i.test(x))k=/기도회/.test(x)&&/D\s*-\s*14/i.test(x)?'연중':'개강2주전';
+else if(/개강식|개강\s*당일/.test(x))k='개강식';
+else if(/본당/.test(x))k='14주차';
+else if(/수료식\s*(당일)?$|수료식\s*당일/.test(x))k='13주차';
+else if(/수료/.test(x))k='수료식준비';
+else if(/품평회|학기말|종강|(^|\D)(6|12)월/.test(x))k='학기말';
+else if(/연간|연중|(^|\D)[12]월|수련회/.test(x))k='연중';
+else if(/인터뷰|교재|조편성|명찰|홍보|명단|강의실|개강/.test(x))k='개강준비&';
+else if(/매주|수요일|경건회|훈련\s*당일/.test(x))k='학기중';
+else if(/기도후원/.test(x))k='6주차';
+else if(/암기\s*(중간)?점검/.test(x))k='8주차';
+else if(/사진|보강/.test(x))k='9~11';
+else if(/시험|영문이름/.test(x))k='12주차';
+const s=k?S.find(v=>v.replace(/\s/g,'').includes(k))||'':'';
+let t=x.replace(/^(?:(?:총무|반장|공동)(?:\s*[·,\/&:：\])]\s*|\s+))+/,'');t=t.length>30?t.slice(0,30)+'…':t;
+return{r,s,t,d:x,m:'',due}}
+//PARSE-END
 async function load(){if(!GAS_URL)return;try{const j=await(await fetch(GAS_URL)).json();T.length=BASE;j.items.forEach(x=>T.push({...x,n:1}));draw()}catch(e){alert('신규 업무를 불러오지 못했습니다')}}
-async function send(p){if(!GAS_URL){alert('GAS_URL이 아직 설정되지 않았습니다');return false}const key=prompt('비밀번호');if(!key)return false;
+async function send(p,k){if(!GAS_URL){alert('GAS_URL이 아직 설정되지 않았습니다');return false}const key=k||prompt('비밀번호');if(!key)return false;
 try{const j=await(await fetch(GAS_URL,{method:'POST',body:JSON.stringify({...p,key})})).json();if(!j.ok){alert(j.error);return false}await load();return true}catch(e){alert('저장 확인 실패. 업무 보기에서 확인 후 다시 시도하세요');return false}}
 $('f').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('.save'),o=Object.fromEntries(new FormData(f));b.disabled=true;if(await send(o)){open.add(o.s);f.reset();draw();show('list')}b.disabled=false};draw();load();
+let P=[];
+function preview(){$('pv').replaceChildren();P.forEach((o,i)=>{const c=el('div','item');c.style.cssText='background:#fff;border:1px solid #e2dccc;border-radius:10px;margin-top:8px';
+const field=(name,key,node)=>{node.value=o[key];node.oninput=()=>o[key]=node.value;c.append(el('label','',name),node)};
+const sel=list=>{const e=el('select');e.add(new Option('선택하세요',''));list.forEach(v=>e.add(new Option(v)));return e};
+const del=el('button','del','제외');del.onclick=()=>{P.splice(i,1);preview()};c.append(del);
+field('담당','r',sel(['총무','반장','공동']));field('시기','s',sel(S));field('업무명','t',el('input'));field('업무 내용','d',el('textarea'));field('기한','due',el('input'));$('pv').append(c)});$('all').hidden=!P.length}
+document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{const r=$('raw');r.value+=(r.value&&!r.value.endsWith('\n')?'\n':'')+b.textContent});
+$('an').onclick=()=>{P=$('raw').value.split('\n').filter(v=>v.trim()).map(parse);preview()};
+$('all').onclick=async()=>{if(P.some(o=>!o.r||!o.s||!o.t.trim()||!o.d.trim()))return alert('비어 있는 담당·시기·업무명·내용을 채워 주세요');
+if(!GAS_URL)return alert('GAS_URL이 아직 설정되지 않았습니다');const k=prompt('비밀번호');if(!k)return;$('all').disabled=true;
+while(P.length){if(!await send(P[0],k))break;P.shift();preview()}$('all').disabled=false;if(!P.length){$('raw').value='';show('list')}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('inst').hidden=false});
 $('inst').onclick=async()=>{if(!ip)return;ip.prompt();await ip.userChoice;ip=null;$('inst').hidden=true};
