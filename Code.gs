@@ -43,8 +43,9 @@ function doGet() {
   const items = rows.filter(r => !r[8]).map(r => {
     const o = {}; COLS.forEach((c, i) => o[c] = r[i]); return o;
   });
-  const schedule = schedule_().getDataRange().getDisplayValues().slice(1).filter(r => r[0]);
-  return out_({ ok: true, version: 2, items: items, schedule: schedule });
+  const schedule = schedule_().getDataRange().getDisplayValues().slice(1).filter(r => r.some(String));
+  const removed = rows.filter(r => r[8]).map(r => r[0]);
+  return out_({ ok: true, version: 4, items: items, removed: removed, schedule: schedule });
 }
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -57,15 +58,16 @@ function doPost(e) {
     if (p.action === 'delete') {
       const ids = sh.getRange(1, 1, sh.getLastRow(), 1).getDisplayValues().map(r => r[0]);
       const i = ids.indexOf(String(p.id));
-      if (i < 1) return out_({ ok: false, error: '항목이 없습니다' });
-      sh.getRange(i + 1, 9).setValue('Y');
+      if (i > 0) sh.getRange(i + 1, 9).setValue('Y');
+      else if (/^k-[\w-]+$/.test(String(p.id))) sh.appendRow([p.id, '', '', '', '', '', '', new Date(), 'Y']);
+      else return out_({ ok: false, error: '항목이 없습니다' });
     } else if (p.action === 'update') {
       const id = String(p.id);
       const ids = sh.getRange(1, 1, sh.getLastRow(), 1).getDisplayValues().map(r => r[0]);
       const i = ids.indexOf(id);
       const vals = [p.s, p.r, p.t, p.d, p.m, p.due].map(safe);
       if (i > 0) sh.getRange(i + 1, 2, 1, 6).setValues([vals]);
-      else if (/^base-\d+$/.test(id)) sh.appendRow([id].concat(vals, [new Date(), '']));
+      else if (/^(base-\d+|k-[\w-]+)$/.test(id)) sh.appendRow([id].concat(vals, [new Date(), '']));
       else return out_({ ok: false, error: '항목이 없습니다' });
     } else {
       sh.appendRow([Utilities.getUuid(), safe(p.s), safe(p.r), safe(p.t), safe(p.d), safe(p.m), safe(p.due), new Date(), '']);
