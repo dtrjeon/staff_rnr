@@ -97,7 +97,7 @@ if(id.startsWith('k-')){const i=L.findIndex(v=>v.id==id);if(i>=0)L[i]={...L[i],.
 else if(id.startsWith('base-')){const n=+id.slice(5),i=L.findIndex(v=>v.src==n);if(i>=0){L[i]={...L[i],r:x.r,d:x.d,m:x.m,due:x.due,edited:1}}}
 else L.push({...o,isNew:1})});if(j.done){done={};j.done.forEach(k=>done[k]=true);Object.keys(pend).forEach(k=>done[k]=pend[k]);saveLocal();flushPend()}
 T=L.filter(x=>!gone.has(x.id));draw()}
-async function load(){if(!GAS_URL)return;try{merge(await(await fetch(GAS_URL)).json())}catch(e){console.log('load failed',e)}}
+async function load(){if(!GAS_URL)return;try{const j=await(await fetch(GAS_URL)).json();if(j&&j.ok){try{localStorage.setItem('rnr-cache',JSON.stringify(j))}catch(e){}}merge(j)}catch(e){console.log('load failed',e)}}
 async function send(p,k){const key=k||prompt('비밀번호');if(!key)return false;try{const j=await(await fetch(GAS_URL,{method:'POST',body:JSON.stringify({...p,key})})).json();if(!j.ok){alert(j.error);return false}await load();return true}catch(e){alert('저장 확인 실패. 타임라인에서 확인 후 다시 시도하세요');return false}}
 async function ready(x){if(!x.base)return true;if(VER<4)await load();if(VER>=4)return true;alert('기본 업무를 수정·삭제하려면 새 Code.gs를 Apps Script에 붙여넣고 새 버전으로 배포해야 합니다');return false}
 $('dc').onclick=()=>$('dlg').close();
@@ -115,6 +115,7 @@ function preview(){$('pv').replaceChildren();P.forEach((o,i)=>{const q=el('div',
 document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{const r=$('raw');r.value+=(r.value&&!r.value.endsWith('\n')?'\n':'')+b.textContent});
 $('an').onclick=()=>{P=$('raw').value.split('\n').filter(v=>v.trim()).map(analyze);preview()};
 $('all2').onclick=async()=>{if(P.some(o=>!o.r||!o.s||!o.t.trim()))return alert('비어 있는 담당·시기·업무명을 채워 주세요');const k=prompt('비밀번호');if(!k)return;$('all2').disabled=true;while(P.length){if(!await send(P[0],k))break;P.shift();preview()}$('all2').disabled=false;if(!P.length){$('raw').value='';show('all')}};
+try{const q=JSON.parse(localStorage.getItem('rnr-cache'));if(q&&q.items)merge(q)}catch(e){}
 c=home();show('all');load();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('inst').hidden=false});$('inst').onclick=async()=>{if(!ip)return;ip.prompt();await ip.userChoice;ip=null;$('inst').hidden=true};
